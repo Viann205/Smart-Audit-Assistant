@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: audit-document-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile.render-worker
+    healthCheckPath: /health
+    envVars:
+      - key: RENDER_WORKER_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production

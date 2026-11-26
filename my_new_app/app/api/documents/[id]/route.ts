@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { deleteDocumentBlobs } from "@/lib/services/blob-store";
 import {
   deleteDocument,
   getDocument,
@@ -102,6 +103,7 @@ export async function DELETE(_request: NextRequest, ctx: RouteContext) {
   if (!document) {
     return Response.json({ error: "Document not found" }, { status: 404 });
   }
+  await deleteDocumentBlobs(id);
   await deleteDocument(id);
   return Response.json({ ok: true });
 }

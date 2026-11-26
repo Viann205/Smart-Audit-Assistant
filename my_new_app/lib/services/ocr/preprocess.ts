@@ -1,19 +1,13 @@
+import { execFile } from "child_process";
 import { promises as fs } from "fs";
 import path from "path";
-import pdf from "pdf-poppler";
+import { promisify } from "util";
 
-/**
- * PDF rasterization + image validation for the OCR pipeline.
- *
- * pdf-poppler bundles static Poppler binaries (Windows/macOS only) and
- * exposes `convert()` (pdftocairo) and `info()` (pdfinfo). We render pages
- * as high-resolution PNGs for tesseract.
- */
+const run = promisify(execFile);
 
-/** Longest-side target in pixels used when rasterizing PDF pages. */
+/** PDF rasterization + image validation for the OCR pipeline. */
+export const RENDERED_PAGE_PREFIX = "page";
 export const RASTER_SCALE = 3000;
-
-const PAGE_PREFIX = "page";
 
 export function isPdfFile(fileName: string): boolean {
   return path.extname(fileName).toLowerCase() === ".pdf";
@@ -33,38 +27,37 @@ export const SUPPORTED_IMAGE_EXTENSIONS = new Set([
   ".webp",
 ]);
 
-/**
- * Rasterizes a PDF into PNG files at `outDir`. Returns the sorted list of
- * page image paths. Existing `page-*.png` files are cleared first so
- * reprocessing never mixes in stale pages.
- */
+/** Rasterize a PDF with Linux Poppler (`pdftocairo`). */
 export async function rasterizePdf(
   pdfPath: string,
   outDir: string
 ): Promise<string[]> {
   await fs.mkdir(outDir, { recursive: true });
 
-  // Clear previous rasters.
   const existing = await fs.readdir(outDir).catch(() => [] as string[]);
   await Promise.all(
     existing
-      .filter((f) => f.startsWith(`${PAGE_PREFIX}-`) && f.toLowerCase().endsWith(".png"))
-      .map((f) => fs.rm(path.join(outDir, f), { force: true }))
+      .filter((file) => /^page-\d+\.png$/i.test(file))
+      .map((file) => fs.rm(path.join(outDir, file), { force: true }))
   );
 
-  await pdf.convert(pdfPath, {
-    format: "png",
-    scale: RASTER_SCALE,
-    out_dir: outDir,
-    out_prefix: PAGE_PREFIX,
-    page: null,
-  });
+  await run(
+    "pdftocairo",
+    [
+      "-png",
+      "-r",
+      String(Math.round(RASTER_SCALE / 10)),
+      pdfPath,
+      path.join(outDir, RENDERED_PAGE_PREFIX),
+    ],
+    { timeout: 120_000, maxBuffer: 10 * 1024 * 1024 }
+  );
 
   const files = (await fs.readdir(outDir))
-    .filter((f) => /^page-\d+\.png$/i.test(f))
+    .filter((file) => /^page-\d+\.png$/i.test(file))
     .sort((a, b) => pageNumber(a) - pageNumber(b));
 
-  return files.map((f) => path.join(outDir, f));
+  return files.map((file) => path.join(outDir, file));
 }
 
 function pageNumber(fileName: string): number {
@@ -72,55 +65,31 @@ function pageNumber(fileName: string): number {
   return match ? parseInt(match[1], 10) : 0;
 }
 
-/** Returns the PDF's declared page count, or null when unavailable. */
+/** Read page count with Linux Poppler (`pdfinfo`). */
 export async function getPdfPageCount(pdfPath: string): Promise<number | null> {
   try {
-    const info = await pdf.info(pdfPath);
-    const pages = parseInt(String(info.pages), 10);
-    return Number.isFinite(pages) && pages > 0 ? pages : null;
+    const { stdout } = await run("pdfinfo", [pdfPath], { timeout: 30_000 });
+    const match = /^Pages:\s+(\d+)$/mi.exec(stdout);
+    return match ? Number.parseInt(match[1], 10) : null;
   } catch {
     return null;
   }
 }
 
-/**
- * Validates that a buffer's magic bytes match its claimed file extension
- * (guards against disguised uploads). Returns true when acceptable.
- */
+/** Validates a buffer's magic bytes against the claimed extension. */
 export function validateFileSignature(
   fileName: string,
   buffer: Buffer
 ): boolean {
   const ext = path.extname(fileName).toLowerCase();
 
-  if (ext === ".pdf") {
-    return buffer.subarray(0, 5).toString("latin1") === "%PDF-";
-  }
-  if (ext === ".png") {
-    return (
-      buffer.length > 8 &&
-      buffer.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))
-    );
-  }
-  if (ext === ".jpg" || ext === ".jpeg") {
-    return buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-  }
+  if (ext === ".pdf") return buffer.subarray(0, 5).toString("latin1") === "%PDF-";
+  if (ext === ".png") return buffer.length > 8 && buffer.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"));
+  if (ext === ".jpg" || ext === ".jpeg") return buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   if (ext === ".tif" || ext === ".tiff") {
-    return (
-      buffer.length > 4 &&
-      (buffer.subarray(0, 4).equals(Buffer.from("49492a00", "hex")) ||
-        buffer.subarray(0, 4).equals(Buffer.from("4d4d002a", "hex")))
-    );
+    return buffer.length > 4 && (buffer.subarray(0, 4).equals(Buffer.from("49492a00", "hex")) || buffer.subarray(0, 4).equals(Buffer.from("4d4d002a", "hex")));
   }
-  if (ext === ".bmp") {
-    return buffer.length > 2 && buffer[0] === 0x42 && buffer[1] === 0x4d;
-  }
-  if (ext === ".webp") {
-    return (
-      buffer.length > 12 &&
-      buffer.subarray(0, 4).toString("latin1") === "RIFF" &&
-      buffer.subarray(8, 12).toString("latin1") === "WEBP"
-    );
-  }
+  if (ext === ".bmp") return buffer.length > 2 && buffer[0] === 0x42 && buffer[1] === 0x4d;
+  if (ext === ".webp") return buffer.length > 12 && buffer.subarray(0, 4).toString("latin1") === "RIFF" && buffer.subarray(8, 12).toString("latin1") === "WEBP";
   return false;
 }

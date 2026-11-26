@@ -96,6 +96,8 @@ export interface UploadedDocument {
   pageCount?: number;
   avgConfidence?: number | null;
   error?: string;
+  /** Durable Vercel Blob URL for the original upload. */
+  originalBlobUrl?: string;
   /** Number of times reprocessing has been requested. */
   reprocessCount?: number;
   /** Audited department that uploaded it; absent on documents from before departments. */

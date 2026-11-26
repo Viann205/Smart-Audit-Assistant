@@ -1,12 +1,9 @@
 import { promises as fs } from "fs";
+import os from "os";
+import path from "path";
 import {
-  cleanTextPath,
-  extractionPath,
   getDocument,
   listDocuments,
-  ocrDir,
-  originalFilePath,
-  rawTextPath,
   saveExtraction,
   setOCRStatus,
   updateDocument,
@@ -47,8 +44,54 @@ async function processDocument(id: string): Promise<void> {
   const doc = await getDocument(id);
   if (!doc) return;
 
+  const renderWorkerUrl = process.env.RENDER_WORKER_URL?.replace(/\/$/, "");
+  if (renderWorkerUrl) {
+    try {
+      if (!doc.originalBlobUrl) throw new Error("Original document is missing from Vercel Blob");
+      const blobResponse = await fetch(doc.originalBlobUrl);
+      if (!blobResponse.ok) throw new Error("Could not download original document from Vercel Blob");
+      const file = Buffer.from(await blobResponse.arrayBuffer());
+      const appUrl = process.env.APP_PUBLIC_URL?.replace(/\/$/, "");
+      if (!appUrl) throw new Error("APP_PUBLIC_URL is required when RENDER_WORKER_URL is configured");
+
+      const response = await fetch(`${renderWorkerUrl}/process`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(process.env.RENDER_WORKER_SECRET
+            ? { authorization: `Bearer ${process.env.RENDER_WORKER_SECRET}` }
+            : {}),
+        },
+        body: JSON.stringify({
+          id,
+          fileName: doc.fileName,
+          documentType: doc.documentType,
+          poId: doc.poId,
+          supplier: doc.supplier,
+          fileBase64: file.toString("base64"),
+          callbackUrl: `${appUrl}/api/documents/worker-callback`,
+        }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!response.ok) throw new Error(`Render worker rejected job: ${response.status}`);
+      return;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await setOCRStatus(id, "failed", { error: message, progress: null });
+      return;
+    }
+  }
+
+  let workDir: string | null = null;
   try {
-    const src = originalFilePath(id, doc.fileName);
+    if (!doc.originalBlobUrl) throw new Error("Original document is missing from Vercel Blob");
+    const blobResponse = await fetch(doc.originalBlobUrl);
+    if (!blobResponse.ok) throw new Error("Could not download original document from Vercel Blob");
+
+    workDir = await fs.mkdtemp(path.join(os.tmpdir(), `${id}-`));
+    const src = path.join(workDir, doc.fileName);
+    await fs.writeFile(src, Buffer.from(await blobResponse.arrayBuffer()));
+
     await setOCRStatus(id, "processing", {
       progress: { page: 0, total: 0, stage: "rasterize" },
       error: undefined,
@@ -63,7 +106,8 @@ async function processDocument(id: string): Promise<void> {
       ocr = textLayer;
     } else {
       if (isPdfFile(doc.fileName)) {
-        pages = await rasterizePdf(src, ocrDir(id));
+        const ocrOutDir = path.join(workDir!, "ocr");
+        pages = await rasterizePdf(src, ocrOutDir);
       } else {
         pages = [src];
       }
@@ -106,6 +150,14 @@ async function processDocument(id: string): Promise<void> {
       error: message,
       progress: null,
     });
+  } finally {
+    if (workDir) {
+      try {
+        await fs.rm(workDir, { recursive: true, force: true });
+      } catch {
+        // Ignore errors
+      }
+    }
   }
 }
 
@@ -113,9 +165,7 @@ async function processDocument(id: string): Promise<void> {
 export async function requeueDocument(id: string): Promise<void> {
   const doc = await getDocument(id);
   if (!doc) return;
-  await fs.rm(extractionPath(id), { force: true });
-  await fs.rm(cleanTextPath(id), { force: true });
-  await fs.rm(rawTextPath(id), { force: true });
+  await fs.rm(path.join(os.tmpdir(), id), { recursive: true, force: true });
   await updateDocument(id, {
     ocrStatus: "queued",
     progress: null,

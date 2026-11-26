@@ -1,12 +1,12 @@
-import { promises as fs } from "fs";
 import type { NextRequest } from "next/server";
 import type { DocumentType } from "@/lib/types";
 import {
   createDocumentRecord,
   documentInScope,
   listDocuments,
-  originalFilePath,
+  updateDocument,
 } from "@/lib/services/document-store";
+import { uploadOriginalDocument } from "@/lib/services/blob-store";
 import { enqueueDocument } from "@/lib/services/queue";
 import {
   isImageFile,
@@ -168,11 +168,17 @@ async function ingestOne(
     auditId: meta.auditId,
   });
 
-  await fs.writeFile(originalFilePath(record.id, fileName), bytes);
+  const originalBlobUrl = await uploadOriginalDocument(
+    record.id,
+    fileName,
+    bytes,
+    file.type || "application/octet-stream"
+  );
+  const updatedRecord = await updateDocument(record.id, { originalBlobUrl });
 
-  enqueueDocument(record.id);
+  enqueueDocument(updatedRecord.id);
 
-  return { ok: true, record };
+  return { ok: true, record: updatedRecord };
 }
 
 export async function GET(request: NextRequest) {
