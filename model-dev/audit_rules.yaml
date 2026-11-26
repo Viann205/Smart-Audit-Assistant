@@ -1,0 +1,291 @@
+# =============================================================================
+# Smart Audit Assistant - procurement audit rules
+# =============================================================================
+# Deterministic checks that run alongside the unsupervised anomaly model.
+# A rule hit is a definite finding: it does not depend on the anomaly score.
+#
+# Field guide
+#   id            stable identifier, used in reports and the audit log
+#   label         short text shown in the worklist (defaults to description)
+#   severity      critical | high | medium   (drives the risk level, see below)
+#   enabled       false = kept for documentation but not evaluated
+#   suppressible  false = can never be excused by an entry in `exceptions`
+#   scope         row   = evaluated on one transaction at a time
+#                 group = needs other transactions (history or same batch)
+#   check         the check type the rule engine implements, plus its params
+#   expected_hits measured on transactions_procurement_6000.csv (6,000 rows),
+#                 so the review load of each rule is known before enabling it
+#
+# Thresholds marked `basis: historical` are stand-ins derived from the data,
+# because no procurement policy document was available. Replace them with the
+# organisation's policy figures before relying on them in a real audit.
+# =============================================================================
+
+version: 1.0
+dataset_reference: transactions_procurement_6000.csv
+
+# -----------------------------------------------------------------------------
+# Thresholds - defined once, referenced by name in the rules
+# -----------------------------------------------------------------------------
+thresholds:
+  tender_limit:
+    description: Order value above which a competitive tender is required
+    basis: historical            # historical | policy
+    quantile: 0.95               # 95th percentile of Quantity x Negotiated_Price
+    value: 122523                # computed from the reference dataset
+    policy_ref: null             # e.g. "Procurement Policy s.4.2" once known
+    note: ASSUMPTION - replace with the organisation's actual tender threshold
+
+  split_band:
+    description: An order counts toward a split only if its value is at least this share of the tender limit
+    basis: historical
+    value: 0.70
+
+  split_window_days:
+    description: Orders to the same supplier from the same department within this many days are grouped
+    basis: historical
+    value: 3
+
+  duplicate_window_days:
+    description: Identical orders within this many days are treated as possible duplicates
+    basis: policy
+    value: 7
+
+  defect_tolerance:
+    description: Maximum defective-unit rate acceptable on a completed order
+    basis: policy
+    value: 0.05
+    note: ASSUMPTION - typical incoming-inspection tolerance; confirm with quality team
+
+# -----------------------------------------------------------------------------
+# How rule severity combines with the anomaly model into a risk level
+# -----------------------------------------------------------------------------
+risk_levels:
+  critical: High
+  high:     High
+  medium:   Medium      # raised to High if the anomaly score is also in the top 2%
+
+delivered_statuses: [Delivered, Completed, Partially Delivered]
+
+# -----------------------------------------------------------------------------
+# Rules
+# -----------------------------------------------------------------------------
+rules:
+
+  # ---- Pricing ----------------------------------------------------------------
+  - id: R01
+    name: price_above_list
+    label: price above list
+    description: Negotiated price is higher than the supplier's list price
+    category: pricing
+    severity: critical
+    enabled: true
+    suppressible: false
+    scope: row
+    check:
+      type: compare
+      left: Negotiated_Price
+      op: ">"
+      right: Unit_Price
+    rationale: Negotiation should never increase the price; indicates overbilling or collusion.
+    expected_hits: 142
+
+  # ---- Dates & delivery -------------------------------------------------------
+  - id: R02
+    name: delivered_before_order
+    label: delivered before ordered
+    description: Delivery date is earlier than the order date
+    category: dates
+    severity: critical
+    enabled: true
+    suppressible: false
+    scope: row
+    check:
+      type: date_compare
+      left: Delivery_Date
+      op: "<"
+      right: Order_Date
+    rationale: Physically impossible; indicates backdated purchase orders or data manipulation.
+    expected_hits: 1
+
+  - id: R03
+    name: missing_delivery_date
+    label: delivered, no delivery date
+    description: Order is marked delivered but has no delivery date
+    category: dates
+    severity: high
+    enabled: true
+    suppressible: true
+    scope: row
+    check:
+      type: missing_when_status
+      field: Delivery_Date
+      statuses: delivered_statuses
+    rationale: Payment for goods without proof of receipt.
+    expected_hits: 73
+
+  - id: R04
+    name: invalid_order_date
+    label: invalid order date
+    description: Order date is missing or cannot be parsed
+    category: dates
+    severity: high
+    enabled: true
+    suppressible: false
+    scope: row
+    check:
+      type: invalid_date
+      field: Order_Date
+    rationale: Every purchase order must be dated; undated orders cannot be traced to a budget period.
+    expected_hits: 0
+
+  # ---- Quality ----------------------------------------------------------------
+  - id: R05
+    name: missing_defect_count
+    label: delivered, no defect count
+    description: Order is marked delivered but no inspection result (defect count) is recorded
+    category: quality
+    severity: high
+    enabled: true
+    suppressible: true
+    scope: row
+    check:
+      type: missing_when_status
+      field: Defective_Units
+      statuses: delivered_statuses
+    rationale: Goods accepted without inspection.
+    expected_hits: 115
+
+  - id: R06
+    name: accepted_high_defects
+    label: defects above tolerance accepted
+    description: Completed order has a defect rate above tolerance
+    category: quality
+    severity: medium
+    enabled: true
+    suppressible: true
+    scope: row
+    check:
+      type: ratio_above
+      numerator: Defective_Units
+      denominator: Quantity
+      threshold: defect_tolerance
+      statuses: [Completed]
+    rationale: Defective goods were accepted instead of rejected or returned; possible supplier favouritism or loss.
+    expected_hits: 125
+
+  # ---- Procurement process ----------------------------------------------------
+  - id: R07
+    name: split_purchase
+    label: possible split purchase
+    description: Two or more orders to the same supplier from the same department within a short window, each just under the tender limit, together exceeding it
+    category: process
+    severity: high
+    enabled: true
+    suppressible: true
+    scope: group
+    check:
+      type: split_purchase
+      group_by: [Supplier, Department]
+      date_field: Order_Date
+      value: Quantity * Negotiated_Price
+      window_days: split_window_days
+      limit: tender_limit
+      min_share_of_limit: split_band
+      min_orders: 2
+    rationale: Classic technique to avoid competitive-tender requirements.
+    expected_hits: 89
+    note: >
+      Looser settings (any order size, 7-14 day window) flagged 50-80% of this
+      dataset because order volume per supplier/department is high. The
+      just-under-the-limit band keeps it to ~1.5% of orders.
+
+  - id: R08
+    name: direct_procurement_over_limit
+    label: direct procurement over tender limit
+    description: Direct (single-source) procurement above the tender limit
+    category: process
+    severity: medium
+    enabled: true
+    suppressible: true
+    scope: row
+    check:
+      type: value_above_when
+      value: Quantity * Negotiated_Price
+      threshold: tender_limit
+      field: Procurement_Method
+      equals: Direct Procurement
+    rationale: Large purchases should be competitively tendered unless a documented waiver exists.
+    expected_hits: 34
+
+  - id: R09
+    name: duplicate_order
+    label: possible duplicate order
+    description: Same supplier, department, item category, quantity and unit price within a short window
+    category: process
+    severity: high
+    enabled: true
+    suppressible: true
+    scope: group
+    check:
+      type: duplicate
+      fields: [Supplier, Department, Item_Category, Quantity, Unit_Price]
+      date_field: Order_Date
+      window_days: duplicate_window_days
+    rationale: Possible double ordering or double payment.
+    expected_hits: 0
+    note: No duplicates exist in the reference dataset; kept because it is a standard control for live data.
+
+  # ---- Counterparties ---------------------------------------------------------
+  - id: R10
+    name: unknown_counterparty
+    label: unknown supplier/department/category/method
+    description: Supplier, department, item category or procurement method not seen in the approved history
+    category: counterparty
+    severity: high
+    enabled: true
+    suppressible: true          # excuse once the vendor is formally onboarded
+    scope: row
+    check:
+      type: not_in_known_values
+      fields: [Supplier, Department, Item_Category, Procurement_Method]
+    rationale: Payments to unregistered vendors are a common fraud vector.
+    expected_hits: 0
+
+  # ---- Evaluated and rejected for this dataset ---------------------------------
+  - id: R11
+    name: status_contradiction
+    label: status contradiction
+    description: Cancelled or Pending order that has a delivery date or recorded defects
+    category: process
+    severity: medium
+    enabled: false
+    suppressible: true
+    scope: row
+    check:
+      type: present_when_status
+      fields: [Delivery_Date, Defective_Units]
+      statuses: [Cancelled, Pending]
+    rationale: Goods recorded against an order that never completed.
+    expected_hits: 1027
+    note: >
+      DISABLED - 379 of 387 Cancelled and 648 of 654 Pending orders carry a
+      delivery date, so in this dataset Delivery_Date appears to be an
+      expected date, not an actual one. Enable only if the source system
+      records actual receipt dates.
+
+# -----------------------------------------------------------------------------
+# Exceptions - approved, documented reasons to excuse a rule hit
+# -----------------------------------------------------------------------------
+# An exception lowers the risk level by one step and is always logged;
+# it never deletes the finding. Rules with suppressible: false ignore it.
+#
+# exceptions:
+#   - id: X001
+#     rule: R08
+#     match: {Supplier: Gamma_Co, Item_Category: Electronics}
+#     reason: Sole-source waiver for proprietary equipment
+#     approved_by: Head of Procurement
+#     reference: WAIVER-2024-017
+#     valid_until: 2025-12-31
+exceptions: []

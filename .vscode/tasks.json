@@ -1,0 +1,98 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Format project report",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"_rearrange_format_report.py"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Format project report v2",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"_rearrange_format_report_v2.py"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Format project report v3",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"_rearrange_format_report_v3.py"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Format project report v4",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"_rearrange_format_report_v4.py"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify formatted report",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"_verify_formatted_report.py"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Inspect abbreviations section",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"-c",
+				"from docx import Document; d=Document('organized_report_pre_evidence_update_reorganized_before_spacing_fix_FORMATTED.docx'); ps=d.paragraphs; i=next(i for i,p in enumerate(ps) if p.text.strip().upper()=='LIST OF ABBREVIATIONS'); print('START',i); print('\\n'.join(f'{j}: {ps[j].text[:200]!r} [{ps[j].style.name}]' for j in range(i,min(len(ps),i+40))) )"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Fill abbreviations section",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"_fill_abbreviations.py"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Verify abbreviations table",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"-c",
+				"from docx import Document; d=Document('organized_report_pre_evidence_update_reorganized_before_spacing_fix_FORMATTED_ABBREVIATIONS.docx'); print('tables',len(d.tables)); i=next(i for i,p in enumerate(d.paragraphs) if p.text.strip().upper()=='LIST OF ABBREVIATIONS'); print([(j,d.paragraphs[j].text,d.paragraphs[j].style.name) for j in range(i,min(i+8,len(d.paragraphs)))]); t=d.tables[-1]; print(len(t.rows),len(t.columns),t.cell(0,0).text,t.cell(0,1).text,t.cell(1,0).text,t.cell(1,1).text)"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Locate abbreviations table",
+			"type": "shell",
+			"command": "C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+			"args": [
+				"-c",
+				"from docx import Document; d=Document('organized_report_pre_evidence_update_reorganized_before_spacing_fix_FORMATTED_ABBREVIATIONS.docx'); print([(i,len(t.rows),len(t.columns),t.cell(0,0).text,t.cell(0,1).text) for i,t in enumerate(d.tables)])"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
+}

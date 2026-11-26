@@ -1,0 +1,96 @@
+issue_id,issue_type,category,po_ids,documents,description,source
+ISS-001,invoice_for_undelivered_order,three_way_match,PO-000001,GRN-00001;INV-00001,order status is Cancelled but a GRN and invoice exist,original_documents
+ISS-002,rejected_units_invoiced,three_way_match,PO-000002,GRN-00002;INV-00002,"1,274 accepted after inspection, 1,509 invoiced",original_documents
+ISS-003,rejected_units_invoiced,three_way_match,PO-000003,GRN-00003;INV-00003,"869 accepted after inspection, 910 invoiced",original_documents
+ISS-004,rejected_units_invoiced,three_way_match,PO-000004,GRN-00004;INV-00004,"1,232 accepted after inspection, 1,344 invoiced",original_documents
+ISS-005,rejected_units_invoiced,three_way_match,PO-000005,GRN-00005;INV-00005,"1,009 accepted after inspection, 1,180 invoiced",original_documents
+ISS-006,rejected_units_invoiced,three_way_match,PO-000006,GRN-00006;INV-00006,"1,106 accepted after inspection, 1,145 invoiced",original_documents
+ISS-007,short_delivery_invoiced_in_full,three_way_match,PO-000007,GRN-00007;INV-00007,"1,774 ordered, 1,419 received, but 1,774 invoiced",original_documents
+ISS-008,rejected_units_invoiced,three_way_match,PO-000008,GRN-00008;INV-00008,"1,072 accepted after inspection, 1,094 invoiced",original_documents
+ISS-009,rejected_units_invoiced,three_way_match,PO-000009,GRN-00009;INV-00009,"1,599 accepted after inspection, 1,688 invoiced",original_documents
+ISS-010,rejected_units_invoiced,three_way_match,PO-000010,GRN-00010;INV-00010,"163 accepted after inspection, 171 invoiced",original_documents
+ISS-011,invoice_for_undelivered_order,three_way_match,PO-000010,GRN-00010;INV-00010,order status is Pending but a GRN and invoice exist,original_documents
+ISS-012,rejected_units_invoiced,three_way_match,PO-000011,GRN-00011;INV-00011,"4,982 accepted after inspection, 5,000 invoiced",original_documents
+ISS-013,rejected_units_invoiced,three_way_match,PO-000012,GRN-00012;INV-00012,"4,885 accepted after inspection, 5,000 invoiced",original_documents
+ISS-014,rejected_units_invoiced,three_way_match,PO-000013,GRN-00013;INV-00013,"4,949 accepted after inspection, 5,000 invoiced",original_documents
+ISS-015,invoice_for_undelivered_order,three_way_match,PO-000013,GRN-00013;INV-00013,order status is Pending but a GRN and invoice exist,original_documents
+ISS-016,short_delivery_invoiced_in_full,three_way_match,PO-000014,GRN-00014;INV-00014,"5,000 ordered, 4,000 received, but 5,000 invoiced",original_documents
+ISS-017,grn_missing_delivery_date,three_way_match,PO-000014,GRN-00014,goods received note has no delivery date,original_documents
+ISS-018,rejected_units_invoiced,three_way_match,PO-000015,GRN-00015;INV-00015,"4,978 accepted after inspection, 5,000 invoiced",original_documents
+ISS-019,invoice_for_undelivered_order,three_way_match,PO-000015,GRN-00015;INV-00015,order status is Pending but a GRN and invoice exist,original_documents
+ISS-020,rejected_units_invoiced,three_way_match,PO-000017,GRN-00017;INV-00017,"1,001 accepted after inspection, 1,173 invoiced",original_documents
+ISS-021,rejected_units_invoiced,three_way_match,PO-000019,GRN-00019;INV-00019,"1,658 accepted after inspection, 1,737 invoiced",original_documents
+ISS-022,short_delivery_invoiced_in_full,three_way_match,PO-000021,GRN-00021;INV-00021,"1,735 ordered, 1,388 received, but 1,735 invoiced",original_documents
+ISS-023,invoice_for_undelivered_order,three_way_match,PO-000021,GRN-00021;INV-00021,order status is Cancelled but a GRN and invoice exist,original_documents
+ISS-024,rejected_units_invoiced,three_way_match,PO-000023,GRN-00023;INV-00023,"790 accepted after inspection, 819 invoiced",original_documents
+ISS-025,rejected_units_invoiced,three_way_match,PO-000024,GRN-00024;INV-00024,"351 accepted after inspection, 393 invoiced",original_documents
+ISS-026,rejected_units_invoiced,three_way_match,PO-000025,GRN-00025;INV-00025,"1,404 accepted after inspection, 1,565 invoiced",original_documents
+ISS-027,rejected_units_invoiced,three_way_match,PO-000027,GRN-00027;INV-00027,"838 accepted after inspection, 855 invoiced",original_documents
+ISS-028,short_delivery_invoiced_in_full,three_way_match,PO-000028,GRN-00028;INV-00028,"435 ordered, 348 received, but 435 invoiced",original_documents
+ISS-029,rejected_units_invoiced,three_way_match,PO-000029,GRN-00029;INV-00029,"1,078 accepted after inspection, 1,265 invoiced",original_documents
+ISS-030,rejected_units_invoiced,three_way_match,PO-000030,GRN-00030;INV-00030,"975 accepted after inspection, 1,005 invoiced",original_documents
+ISS-031,grn_missing_delivery_date,three_way_match,PO-000030,GRN-00030,goods received note has no delivery date,original_documents
+ISS-032,rejected_units_invoiced,three_way_match,PO-000032,GRN-00032;INV-00032,"1,208 accepted after inspection, 1,234 invoiced",original_documents
+ISS-033,rejected_units_invoiced,three_way_match,PO-000033,GRN-00033;INV-00033,"490 accepted after inspection, 509 invoiced",original_documents
+ISS-034,rejected_units_invoiced,three_way_match,PO-000034,GRN-00034;INV-00034,"1,360 accepted after inspection, 1,387 invoiced",original_documents
+ISS-035,short_delivery_invoiced_in_full,three_way_match,PO-000035,GRN-00035;INV-00035,"71 ordered, 57 received, but 71 invoiced",original_documents
+ISS-036,rejected_units_invoiced,three_way_match,PO-000036,GRN-00036;INV-00036,"293 accepted after inspection, 302 invoiced",original_documents
+ISS-037,rejected_units_invoiced,three_way_match,PO-000037,GRN-00037;INV-00037,"779 accepted after inspection, 797 invoiced",original_documents
+ISS-038,invoice_for_undelivered_order,three_way_match,PO-000037,GRN-00037;INV-00037,order status is Pending but a GRN and invoice exist,original_documents
+ISS-039,rejected_units_invoiced,three_way_match,PO-000038,GRN-00038;INV-00038,"812 accepted after inspection, 906 invoiced",original_documents
+ISS-040,invoice_for_undelivered_order,three_way_match,PO-000038,GRN-00038;INV-00038,order status is Pending but a GRN and invoice exist,original_documents
+ISS-041,rejected_units_invoiced,three_way_match,PO-000039,GRN-00039;INV-00039,"1,584 accepted after inspection, 1,634 invoiced",original_documents
+ISS-042,rejected_units_invoiced,three_way_match,PO-000040,GRN-00040;INV-00040,"510 accepted after inspection, 524 invoiced",original_documents
+ISS-043,grn_missing_delivery_date,three_way_match,PO-000040,GRN-00040,goods received note has no delivery date,original_documents
+ISS-044,rejected_units_invoiced,three_way_match,PO-000041,GRN-00041;INV-00041,"1,036 accepted after inspection, 1,132 invoiced",original_documents
+ISS-045,short_delivery_invoiced_in_full,three_way_match,PO-000042,GRN-00042;INV-00042,"560 ordered, 448 received, but 560 invoiced",original_documents
+ISS-046,rejected_units_invoiced,three_way_match,PO-000043,GRN-00043;INV-00043,"1,670 accepted after inspection, 1,755 invoiced",original_documents
+ISS-047,rejected_units_invoiced,three_way_match,PO-000044,GRN-00044;INV-00044,"1,501 accepted after inspection, 1,549 invoiced",original_documents
+ISS-048,rejected_units_invoiced,three_way_match,PO-000045,GRN-00045;INV-00045,"626 accepted after inspection, 749 invoiced",original_documents
+ISS-049,rejected_units_invoiced,three_way_match,PO-000046,GRN-00046;INV-00046,"1,010 accepted after inspection, 1,025 invoiced",original_documents
+ISS-050,grn_missing_delivery_date,three_way_match,PO-000046,GRN-00046,goods received note has no delivery date,original_documents
+ISS-051,rejected_units_invoiced,three_way_match,PO-000047,GRN-00047;INV-00047,"1,665 accepted after inspection, 1,856 invoiced",original_documents
+ISS-052,rejected_units_invoiced,three_way_match,PO-000048,GRN-00048;INV-00048,"235 accepted after inspection, 239 invoiced",original_documents
+ISS-053,short_delivery_invoiced_in_full,three_way_match,PO-000049,GRN-00049;INV-00049,"1,007 ordered, 806 received, but 1,007 invoiced",original_documents
+ISS-054,invoice_for_undelivered_order,three_way_match,PO-000049,GRN-00049;INV-00049,order status is Pending but a GRN and invoice exist,original_documents
+ISS-055,rejected_units_invoiced,three_way_match,PO-000050,GRN-00050;INV-00050,"718 accepted after inspection, 736 invoiced",original_documents
+ISS-056,invoice_for_undelivered_order,three_way_match,PO-000050,GRN-00050;INV-00050,order status is Pending but a GRN and invoice exist,original_documents
+ISS-057,grn_missing_delivery_date,three_way_match,PO-000050,GRN-00050,goods received note has no delivery date,original_documents
+ISS-058,quotation_on_direct_procurement,process,PO-000024,QTN-00024,competitive quotation on file for a single-source (Direct Procurement) order,original_documents
+ISS-059,quotation_on_direct_procurement,process,PO-000040,QTN-00040,competitive quotation on file for a single-source (Direct Procurement) order,original_documents
+ISS-060,quotation_on_direct_procurement,process,PO-000045,QTN-00045,competitive quotation on file for a single-source (Direct Procurement) order,original_documents
+ISS-061,contract_splitting,contract_splitting,PO-000063;PO-000123;PO-000073,PO-000063;PO-000123;PO-000073;CON-00063;CON-00123;CON-00073,"3 POs to Gamma_Co from Risk & Compliance for Raw Materials within 2 days, each below the tender limit (UGX 122,523.00) but totalling UGX 314,999.48; all via RFQ",planted
+ISS-062,contract_splitting,contract_splitting,PO-000080;PO-000065;PO-000139,PO-000080;PO-000065;PO-000139;CON-00080;CON-00065;CON-00139,"3 POs to Gamma_Co from Finance for MRO within 2 days, each below the tender limit (UGX 122,523.00) but totalling UGX 321,148.20; all via RFQ",planted
+ISS-063,po_exceeds_contract_value,contract_splitting,PO-000060,PO-000060;CON-00060,"PO total UGX 54,508.52 exceeds contract value UGX 43,703.55",planted
+ISS-064,po_exceeds_contract_value,contract_splitting,PO-000116,PO-000116;CON-00116,"PO total UGX 66,556.95 exceeds contract value UGX 47,283.81",planted
+ISS-065,contract_after_po,process,PO-000085,PO-000085;CON-00085,contract effective 2022-04-04 is after the order date 2022-03-15,planted
+ISS-066,quotation_expired,process,PO-000125,QTN-00125;PO-000125,"quotation valid until 2023-02-28, PO raised 2023-03-15",planted
+ISS-067,quotation_expired,process,PO-000092,QTN-00092;PO-000092,"quotation valid until 2023-04-04, PO raised 2023-04-19",planted
+ISS-068,requisition_after_po,process,PO-000067,PR-2026-00067;PO-000067,"requisition dated 2022-10-31, after the PO date 2022-10-24",planted
+ISS-069,requisition_after_po,process,PO-000055,PR-2026-00055;PO-000055,"requisition dated 2023-07-27, after the PO date 2023-07-20",planted
+ISS-070,short_delivery_invoiced_in_full,three_way_match,PO-000088,GRN-00088;INV-00088,"1,461 ordered, 1,110 received, but 1,461 invoiced",planted
+ISS-071,short_delivery_invoiced_in_full,three_way_match,PO-000109,GRN-00109;INV-00109,"1,535 ordered, 1,120 received, but 1,535 invoiced",planted
+ISS-072,short_delivery_invoiced_in_full,three_way_match,PO-000066,GRN-00066;INV-00066,"437 ordered, 366 received, but 437 invoiced",planted
+ISS-073,invoice_price_above_po,three_way_match,PO-000077,PO-000077;INV-00077,invoiced unit price UGX 90.85 vs PO negotiated price UGX 83.87,planted
+ISS-074,invoice_price_above_po,three_way_match,PO-000107,PO-000107;INV-00107,invoiced unit price UGX 12.15 vs PO negotiated price UGX 10.87,planted
+ISS-075,invoice_qty_above_ordered,three_way_match,PO-000128,PO-000128;INV-00128,"1,337 invoiced against 1,114 ordered",planted
+ISS-076,paid_before_delivery,payment_pattern,PO-000112,GRN-00112;INV-00112;PV-00112,"paid 2023-11-06, goods received 2023-11-09 (invoice issued 2023-11-03, also before delivery)",planted
+ISS-077,paid_before_delivery,payment_pattern,PO-000087,GRN-00087;INV-00087;PV-00087,"paid 2023-10-20, goods received 2023-10-23 (invoice issued 2023-10-17, also before delivery)",planted
+ISS-078,paid_before_delivery,payment_pattern,PO-000104,GRN-00104;INV-00104;PV-00104,"paid 2022-12-07, goods received 2022-12-10 (invoice issued 2022-12-04, also before delivery)",planted
+ISS-079,duplicate_invoice_resubmitted,duplicate_payment,PO-000130,INV-00130;INV-00130A;PV-00130;PV-09001,"invoice INV-00130 resubmitted as INV-00130A (same PO and amount UGX 3,001.92); both paid",planted
+ISS-080,duplicate_invoice_resubmitted,duplicate_payment,PO-000084,INV-00084;INV-00084A;PV-00084;PV-09002,"invoice INV-00084 resubmitted as INV-00084A (same PO and amount UGX 7,658.52); both paid",planted
+ISS-081,invoice_paid_twice,duplicate_payment,PO-000128,INV-00128;PV-00128;PV-09003,invoice INV-00128 paid by PV-00128 (2023-02-21) and again by PV-09003 (2023-03-06),planted
+ISS-082,invoice_paid_twice,duplicate_payment,PO-000045,INV-00045;PV-00045;PV-09004,invoice INV-00045 paid by PV-00045 (2023-02-10) and again by PV-09004 (2023-02-22),planted
+ISS-083,paid_before_invoice,payment_pattern,PO-000139,INV-00139;PV-00139,"paid 2023-11-24, invoice dated 2023-11-29",planted
+ISS-084,paid_before_invoice,payment_pattern,PO-000060,INV-00060;PV-00060,"paid 2023-08-18, invoice dated 2023-08-21",planted
+ISS-085,unusually_fast_payment,payment_pattern,PO-000103,INV-00103;PV-00103,paid 1 day(s) after invoice on 30-day terms,planted
+ISS-086,unusually_fast_payment,payment_pattern,PO-000049,INV-00049;PV-00049,paid 0 day(s) after invoice on 30-day terms,planted
+ISS-087,unusually_fast_payment,payment_pattern,PO-000028,INV-00028;PV-00028,paid 0 day(s) after invoice on 30-day terms,planted
+ISS-088,bank_account_changed,payment_pattern,PO-000020,PV-00020,paid to ACC 0944-529-1728; Delta_Logistics master-data account is ACC 0425-703-1186,planted
+ISS-089,bank_account_changed,payment_pattern,PO-000064,PV-00064,paid to ACC 0933-663-9411; Alpha_Inc master-data account is ACC 0110-482-7731,planted
+ISS-090,overpayment,payment_pattern,PO-000096,INV-00096;PV-00096,"paid UGX 98,797.81 against invoice amount UGX 85,988.52",planted
+ISS-091,overpayment,payment_pattern,PO-000122,INV-00122;PV-00122,"paid UGX 159,813.74 against invoice amount UGX 139,094.75",planted
+ISS-092,same_preparer_and_approver,payment_pattern,PO-000017,PV-00017,voucher prepared and approved by FIN-OFF-02,planted
+ISS-093,same_preparer_and_approver,payment_pattern,PO-000063,PV-00063,voucher prepared and approved by FIN-OFF-03,planted
+ISS-094,weekend_payment,payment_pattern,PO-000035,PV-00035,payment released on a Saturday (2023-04-08),planted
+ISS-095,weekend_payment,payment_pattern,PO-000043,PV-00043,payment released on a Saturday (2023-02-25),planted

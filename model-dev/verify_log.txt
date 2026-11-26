@@ -1,0 +1,7 @@
+Code cells: 17 | With outputs: 16
+Errors in notebook: NONE
+Model version: 2.1 | threshold 0.9558 | contamination 0.10
+Scores within [0, 1]: True
+Flagged: 966 of 6000
+Single row with missing fields: score 0.4019, flagged True
+Single-row score == batch score: True
