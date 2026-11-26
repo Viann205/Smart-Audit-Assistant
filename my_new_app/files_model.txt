@@ -1,0 +1,8 @@
+C:\Users\Administrator\Desktop\SEMESTER 6\PROJECT\APPLICATION\IMPLEMENTATION\my_new_app\model\anomaly_pipeline.joblib
+C:\Users\Administrator\Desktop\SEMESTER 6\PROJECT\APPLICATION\IMPLEMENTATION\my_new_app\model\engineer_features.py
+C:\Users\Administrator\Desktop\SEMESTER 6\PROJECT\APPLICATION\IMPLEMENTATION\my_new_app\model\is_anolmaly.py
+C:\Users\Administrator\Desktop\SEMESTER 6\PROJECT\APPLICATION\IMPLEMENTATION\my_new_app\model\requirements.txt
+C:\Users\Administrator\Desktop\SEMESTER 6\PROJECT\APPLICATION\IMPLEMENTATION\my_new_app\model\score_api.py
+C:\Users\Administrator\Desktop\SEMESTER 6\PROJECT\APPLICATION\IMPLEMENTATION\my_new_app\model\score_transaction.py
+C:\Users\Administrator\Desktop\SEMESTER 6\PROJECT\APPLICATION\IMPLEMENTATION\my_new_app\model\__pycache__
+C:\Users\Administrator\Desktop\SEMESTER 6\PROJECT\APPLICATION\IMPLEMENTATION\my_new_app\model\__pycache__\score_api.cpython-311.pyc

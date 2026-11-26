@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1440" y2="900" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#07162B"/><stop offset="1" stop-color="#102F55"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#EAF2FC"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#36A7FF"/><stop offset="1" stop-color="#2474E5"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="24" stdDeviation="24" flood-color="#020817" flood-opacity=".32"/></filter>
+  </defs>
+  <rect width="1440" height="900" rx="32" fill="url(#bg)"/>
+  <g opacity=".12" stroke="#87C8FF"><path d="M0 180H1440M0 360H1440M0 540H1440M0 720H1440M180 0V900M360 0V900M540 0V900M720 0V900M900 0V900M1080 0V900M1260 0V900"/></g>
+  <circle cx="1220" cy="80" r="260" stroke="#65B8FF" stroke-opacity=".12" stroke-width="2"/><circle cx="1220" cy="80" r="180" stroke="#65B8FF" stroke-opacity=".12" stroke-width="2"/>
+  <g filter="url(#shadow)">
+    <rect x="178" y="158" width="1084" height="584" rx="24" fill="url(#panel)"/>
+    <rect x="178" y="158" width="1084" height="68" rx="24" fill="#FFFFFF"/><path d="M178 202H1262V226H178Z" fill="#FFFFFF"/>
+    <circle cx="218" cy="192" r="7" fill="#2D7FF9"/><circle cx="242" cy="192" r="7" fill="#A8C2DF"/><circle cx="266" cy="192" r="7" fill="#C5D3E3"/>
+    <rect x="528" y="180" width="382" height="24" rx="12" fill="#EFF4FA"/>
+    <rect x="178" y="226" width="170" height="516" fill="#F7F9FC"/><path d="M348 226V742" stroke="#DFE7F1"/>
+    <rect x="204" y="258" width="118" height="36" rx="8" fill="#DFEAFE"/><rect x="220" y="272" width="70" height="8" rx="4" fill="#397AEB"/><rect x="204" y="320" width="118" height="18" rx="9" fill="#E8EEF6"/><rect x="204" y="354" width="118" height="18" rx="9" fill="#E8EEF6"/><rect x="204" y="388" width="118" height="18" rx="9" fill="#E8EEF6"/><rect x="204" y="422" width="118" height="18" rx="9" fill="#E8EEF6"/><rect x="204" y="456" width="118" height="18" rx="9" fill="#E8EEF6"/>
+    <rect x="378" y="256" width="854" height="80" rx="14" fill="#FFFFFF" stroke="#DCE6F1"/>
+    <text x="404" y="289" font-family="Arial" font-size="15" font-weight="700" fill="#17304F">PROCUREMENT RISK OVERVIEW</text>
+    <text x="404" y="315" font-family="Arial" font-size="11" fill="#7790A8">Current audit period</text>
+    <rect x="1112" y="280" width="92" height="28" rx="14" fill="#ECF8F2"/><circle cx="1130" cy="294" r="5" fill="#27A66A"/><text x="1142" y="298" font-family="Arial" font-size="11" font-weight="700" fill="#22825A">CURRENT</text>
+    <rect x="378" y="354" width="270" height="128" rx="14" fill="#FFFFFF" stroke="#DCE6F1"/><rect x="664" y="354" width="270" height="128" rx="14" fill="#FFFFFF" stroke="#DCE6F1"/><rect x="950" y="354" width="282" height="128" rx="14" fill="#FFFFFF" stroke="#DCE6F1"/>
+    <text x="402" y="388" font-family="Arial" font-size="12" font-weight="700" fill="#7A8DA3">TRANSACTIONS</text><text x="688" y="388" font-family="Arial" font-size="12" font-weight="700" fill="#7A8DA3">ANOMALIES</text><text x="974" y="388" font-family="Arial" font-size="12" font-weight="700" fill="#7A8DA3">HIGH RISK</text>
+    <text x="402" y="446" font-family="Arial" font-size="36" font-weight="700" fill="#17304F">2,486</text><text x="688" y="446" font-family="Arial" font-size="36" font-weight="700" fill="#17304F">143</text><text x="974" y="446" font-family="Arial" font-size="36" font-weight="700" fill="#D44A61">27</text>
+    <rect x="378" y="500" width="458" height="212" rx="14" fill="#FFFFFF" stroke="#DCE6F1"/><text x="404" y="536" font-family="Arial" font-size="12" font-weight="700" fill="#17304F">RISK DISTRIBUTION</text>
+    <rect x="404" y="618" width="42" height="62" rx="6" fill="#3FAF7A"/><rect x="458" y="574" width="42" height="106" rx="6" fill="#F2B94B"/><rect x="512" y="542" width="42" height="138" rx="6" fill="#DF5C70"/><rect x="566" y="596" width="42" height="84" rx="6" fill="#4F91E8"/><rect x="620" y="558" width="42" height="122" rx="6" fill="#7E67D8"/><rect x="674" y="626" width="42" height="54" rx="6" fill="#3FAF7A"/><rect x="728" y="606" width="42" height="74" rx="6" fill="#F2B94B"/><rect x="782" y="644" width="28" height="36" rx="6" fill="#DF5C70"/>
+    <rect x="854" y="500" width="378" height="212" rx="14" fill="#FFFFFF" stroke="#DCE6F1"/><text x="880" y="536" font-family="Arial" font-size="12" font-weight="700" fill="#17304F">RECENT ALERTS</text>
+    <circle cx="900" cy="578" r="7" fill="#DF5C70"/><rect x="920" y="568" width="202" height="10" rx="5" fill="#C9D5E3"/><rect x="920" y="586" width="142" height="7" rx="3.5" fill="#E7EDF4"/><circle cx="900" cy="626" r="7" fill="#F2B94B"/><rect x="920" y="616" width="226" height="10" rx="5" fill="#C9D5E3"/><rect x="920" y="634" width="168" height="7" rx="3.5" fill="#E7EDF4"/><circle cx="900" cy="674" r="7" fill="#4F91E8"/><rect x="920" y="664" width="180" height="10" rx="5" fill="#C9D5E3"/><rect x="920" y="682" width="124" height="7" rx="3.5" fill="#E7EDF4"/>
+  </g>
+  <g filter="url(#shadow)"><rect x="1018" y="100" width="318" height="154" rx="18" fill="#FFFFFF"/><circle cx="1060" cy="146" r="24" fill="#E8F2FF"/><path d="M1052 146l6 6 12-14" stroke="#2474E5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><text x="1098" y="140" font-family="Arial" font-size="12" font-weight="700" fill="#7A8DA3">EVIDENCE MATCH</text><text x="1098" y="166" font-family="Arial" font-size="22" font-weight="700" fill="#17304F">98.6%</text><rect x="1098" y="182" width="190" height="8" rx="4" fill="#E8EEF6"/><rect x="1098" y="182" width="174" height="8" rx="4" fill="url(#blue)"/><text x="1098" y="216" font-family="Arial" font-size="11" fill="#6F879E">1,242 documents reconciled</text></g>
+</svg>
