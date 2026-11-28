@@ -7,9 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "create-user": "node scripts/create-user.mjs",
+    "create-user": "node --env-file-if-exists=.env.local scripts/create-user.mjs",
     "render-worker": "tsx scripts/render-worker.ts",
-    "db:migrate": "node scripts/migrate-neon.mjs"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate-neon.mjs",
+    "db:migrate-auth-users": "node --env-file-if-exists=.env.local scripts/migrate-auth-users.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",

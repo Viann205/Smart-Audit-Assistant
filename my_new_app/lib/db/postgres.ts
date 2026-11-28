@@ -8,6 +8,30 @@ export function getSql() {
   return neon(connectionString);
 }
 
+let authSchemaReady: Promise<void> | null = null;
+
+export function ensureAuthSchema(): Promise<void> {
+  if (!authSchemaReady) {
+    authSchemaReady = (async () => {
+      const sql = getSql();
+      await sql`
+        CREATE TABLE IF NOT EXISTS auth_users (
+          email TEXT PRIMARY KEY,
+          password_hash TEXT NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          failed_attempts INTEGER NOT NULL DEFAULT 0,
+          locked_until TIMESTAMPTZ,
+          last_login_at TIMESTAMPTZ
+        )
+      `;
+    })().catch((error) => {
+      authSchemaReady = null;
+      throw error;
+    });
+  }
+  return authSchemaReady;
+}
+
 export async function ensureDocumentSchema(): Promise<void> {
   const sql = getSql();
   await sql`

@@ -1,30 +1,15 @@
 import { randomBytes, scrypt, timingSafeEqual } from "crypto";
-import { mkdir, readFile, rename, writeFile } from "fs/promises";
-import path from "path";
+import { ensureAuthSchema, getSql } from "@/lib/db/postgres";
 
 /**
- * Auditor accounts, kept in storage/auth/users.json. Accounts are created with
+ * Auditor accounts are kept in Neon. Accounts are created with
  * `npm run create-user <email>` (scripts/create-user.mjs); there is no sign-up page.
  *
- * Password hashes are `scrypt$N$r$p$salt$hash` (base64), so the parameters
- * travel with the hash and the script and this module stay compatible.
+ * Password hashes use `scrypt$N$r$p$salt$hash` (base64).
  */
-export const USERS_FILE = path.join(process.cwd(), "storage", "auth", "users.json");
-
 /** Failed attempts in a row before the account is locked, and for how long. */
 const MAX_FAILED = 5;
 const LOCK_MS = 15 * 60 * 1000;
-
-interface UserRecord {
-  email: string;
-  passwordHash: string;
-  createdAt: string;
-  failedAttempts?: number;
-  lockedUntil?: string;
-  lastLoginAt?: string;
-}
-
-type UserFile = { users: UserRecord[] };
 
 export type LoginResult =
   | { ok: true; email: string }
@@ -47,57 +32,58 @@ async function verifyHash(password: string, stored: string): Promise<boolean> {
 /** Hash checked when the email is unknown, so both cases take the same time. */
 const DUMMY_HASH = `scrypt$16384$8$1$${randomBytes(16).toString("base64")}$${randomBytes(64).toString("base64")}`;
 
-async function load(): Promise<UserFile> {
-  try {
-    const data = JSON.parse(await readFile(USERS_FILE, "utf8")) as UserFile;
-    return Array.isArray(data.users) ? data : { users: [] };
-  } catch {
-    return { users: [] };
-  }
-}
-
-async function save(data: UserFile) {
-  await mkdir(path.dirname(USERS_FILE), { recursive: true });
-  const tmp = `${USERS_FILE}.tmp`;
-  await writeFile(tmp, JSON.stringify(data, null, 2), "utf8");
-  await rename(tmp, USERS_FILE);
-}
-
 export function normaliseEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
 export async function verifyLogin(emailInput: string, password: string): Promise<LoginResult> {
+  await ensureAuthSchema();
   const email = normaliseEmail(emailInput);
-  const data = await load();
-  const user = data.users.find((u) => u.email === email);
+  const sql = getSql();
+  const [user] = await sql`
+    SELECT email, password_hash, failed_attempts, locked_until
+    FROM auth_users
+    WHERE email = ${email}
+    LIMIT 1
+  `;
 
   if (!user) {
     await verifyHash(password, DUMMY_HASH);
     return { ok: false, reason: "invalid" };
   }
 
-  if (user.lockedUntil && Date.parse(user.lockedUntil) > Date.now()) {
+  if (user.locked_until && Date.parse(String(user.locked_until)) > Date.now()) {
     return { ok: false, reason: "locked" };
   }
 
-  if (!(await verifyHash(password, user.passwordHash))) {
-    // A lock that has run out starts a fresh count.
-    const expired = user.lockedUntil && Date.parse(user.lockedUntil) <= Date.now();
-    user.failedAttempts = (expired ? 0 : user.failedAttempts ?? 0) + 1;
-    if (user.failedAttempts >= MAX_FAILED) {
-      user.lockedUntil = new Date(Date.now() + LOCK_MS).toISOString();
-      user.failedAttempts = 0;
-    } else {
-      delete user.lockedUntil;
-    }
-    await save(data);
-    return { ok: false, reason: user.lockedUntil ? "locked" : "invalid" };
+  if (!(await verifyHash(password, String(user.password_hash)))) {
+    const [updated] = await sql`
+      UPDATE auth_users
+      SET failed_attempts = CASE
+            WHEN locked_until IS NOT NULL AND locked_until <= NOW() THEN 1
+            ELSE failed_attempts + 1
+          END,
+          locked_until = CASE
+            WHEN (CASE
+              WHEN locked_until IS NOT NULL AND locked_until <= NOW() THEN 1
+              ELSE failed_attempts + 1
+            END) >= ${MAX_FAILED}
+            THEN NOW() + (${LOCK_MS} * INTERVAL '1 millisecond')
+            ELSE NULL
+          END
+      WHERE email = ${email}
+      RETURNING locked_until
+    `;
+    return {
+      ok: false,
+      reason: updated?.locked_until && Date.parse(String(updated.locked_until)) > Date.now() ? "locked" : "invalid",
+    };
   }
 
-  delete user.failedAttempts;
-  delete user.lockedUntil;
-  user.lastLoginAt = new Date().toISOString();
-  await save(data);
-  return { ok: true, email: user.email };
+  await sql`
+    UPDATE auth_users
+    SET failed_attempts = 0, locked_until = NULL, last_login_at = NOW()
+    WHERE email = ${email}
+  `;
+  return { ok: true, email: String(user.email) };
 }

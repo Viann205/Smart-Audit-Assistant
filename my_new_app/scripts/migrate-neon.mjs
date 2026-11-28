@@ -34,4 +34,15 @@ await sql`CREATE INDEX IF NOT EXISTS idx_document_intelligence_department ON doc
 await sql`CREATE INDEX IF NOT EXISTS idx_document_intelligence_audit ON document_intelligence(audit_id)`;
 await sql`CREATE INDEX IF NOT EXISTS idx_document_intelligence_status ON document_intelligence(ocr_status)`;
 
-console.log("Neon document_intelligence schema is ready.");
+await sql`
+  CREATE TABLE IF NOT EXISTS auth_users (
+    email TEXT PRIMARY KEY,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
+    locked_until TIMESTAMPTZ,
+    last_login_at TIMESTAMPTZ
+  )
+`;
+
+console.log("Neon document and authentication schemas are ready.");

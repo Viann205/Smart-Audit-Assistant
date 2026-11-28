@@ -1,37 +1,28 @@
 #!/usr/bin/env node
-/**
- * Create an auditor account, or reset its password (which also unlocks it).
- *
- *   npm run create-user auditor@bank.co.ug
- *   npm run create-user -- --list
- *   npm run create-user -- --delete auditor@bank.co.ug
- *
- * The password is asked for twice, hidden. Accounts live in
- * storage/auth/users.json in the format lib/auth/users.ts reads.
- */
+/** Create an auditor account, or reset its password and unlock it. */
 import { randomBytes, scryptSync } from "crypto";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
-import path from "path";
+import { neon } from "@neondatabase/serverless";
 import readline from "readline";
 
-const USERS_FILE = path.join(process.cwd(), "storage", "auth", "users.json");
 const N = 16384, R = 8, P = 1, KEYLEN = 64;
 const MIN_LENGTH = 12;
 
-function load() {
-  try {
-    const data = JSON.parse(readFileSync(USERS_FILE, "utf8"));
-    return Array.isArray(data.users) ? data : { users: [] };
-  } catch {
-    return { users: [] };
-  }
+function getSql() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured.");
+  return neon(process.env.DATABASE_URL);
 }
 
-function save(data) {
-  mkdirSync(path.dirname(USERS_FILE), { recursive: true });
-  const tmp = `${USERS_FILE}.tmp`;
-  writeFileSync(tmp, JSON.stringify(data, null, 2), "utf8");
-  renameSync(tmp, USERS_FILE);
+async function ensureSchema(sql) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS auth_users (
+      email TEXT PRIMARY KEY,
+      password_hash TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      failed_attempts INTEGER NOT NULL DEFAULT 0,
+      locked_until TIMESTAMPTZ,
+      last_login_at TIMESTAMPTZ
+    )
+  `;
 }
 
 function hashPassword(password) {
@@ -48,14 +39,12 @@ function passwordProblem(password, email) {
   return null;
 }
 
-/** Piped (non-terminal) input, read line by line as it arrives. */
 const pipedLines = [];
 const pipedWaiters = [];
 function pipedLine() {
-  return pipedLines.length ? Promise.resolve(pipedLines.shift()) : new Promise((r) => pipedWaiters.push(r));
+  return pipedLines.length ? Promise.resolve(pipedLines.shift()) : new Promise((resolve) => pipedWaiters.push(resolve));
 }
 
-/** Reads a line; hides typing when run in a terminal, reads piped input otherwise. */
 function ask(question, rl) {
   if (!process.stdin.isTTY) {
     process.stdout.write(question + "\n");
@@ -63,7 +52,7 @@ function ask(question, rl) {
   }
   return new Promise((resolve) => {
     const write = rl._writeToOutput.bind(rl);
-    rl._writeToOutput = (s) => write(s.startsWith(question) ? s : s.replace(/[^\r\n]/g, "*"));
+    rl._writeToOutput = (text) => write(text.startsWith(question) ? text : text.replace(/[^\r\n]/g, "*"));
     rl.question(question, (answer) => {
       rl._writeToOutput = write;
       process.stdout.write("\n");
@@ -73,37 +62,37 @@ function ask(question, rl) {
 }
 
 async function main() {
+  const sql = getSql();
+  await ensureSchema(sql);
   const args = process.argv.slice(2);
-  const data = load();
 
   if (args[0] === "--list") {
-    if (!data.users.length) console.log("No accounts yet.");
-    for (const u of data.users) {
-      const locked = u.lockedUntil && Date.parse(u.lockedUntil) > Date.now() ? "  [locked]" : "";
-      console.log(`${u.email}  created ${u.createdAt}  last login ${u.lastLoginAt ?? "never"}${locked}`);
+    const users = await sql`SELECT email, created_at, last_login_at, locked_until FROM auth_users ORDER BY email`;
+    if (!users.length) console.log("No accounts yet.");
+    for (const user of users) {
+      const locked = user.locked_until && Date.parse(String(user.locked_until)) > Date.now() ? "  [locked]" : "";
+      console.log(`${user.email}  created ${user.created_at}  last login ${user.last_login_at ?? "never"}${locked}`);
     }
     return;
   }
 
   if (args[0] === "--delete") {
     const email = (args[1] ?? "").trim().toLowerCase();
-    const before = data.users.length;
-    data.users = data.users.filter((u) => u.email !== email);
-    if (data.users.length === before) throw new Error(`No account for ${email}.`);
-    save(data);
+    const deleted = await sql`DELETE FROM auth_users WHERE email = ${email} RETURNING email`;
+    if (!deleted.length) throw new Error(`No account for ${email}.`);
     console.log(`Deleted ${email}.`);
     return;
   }
 
   const email = (args[0] ?? "").trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !/^[a-z0-9._-]{3,}$/.test(email)) {
-    throw new Error("Usage: npm run create-user <email-or-username>");
+    throw new Error("Usage: npm run create-user -- <email-or-username>");
   }
 
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: !!process.stdin.isTTY });
   if (!process.stdin.isTTY) {
-    rl.on("line", (l) => (pipedWaiters.length ? pipedWaiters.shift()(l) : pipedLines.push(l)));
-    rl.on("close", () => pipedWaiters.splice(0).forEach((r) => r("")));
+    rl.on("line", (line) => (pipedWaiters.length ? pipedWaiters.shift()(line) : pipedLines.push(line)));
+    rl.on("close", () => pipedWaiters.splice(0).forEach((resolve) => resolve("")));
   }
   try {
     const password = await ask(`Password for ${email}: `, rl);
@@ -112,16 +101,14 @@ async function main() {
     const confirm = await ask("Repeat password: ", rl);
     if (confirm !== password) throw new Error("Passwords do not match.");
 
-    const existing = data.users.find((u) => u.email === email);
-    if (existing) {
-      existing.passwordHash = hashPassword(password);
-      delete existing.failedAttempts;
-      delete existing.lockedUntil;
-    } else {
-      data.users.push({ email, passwordHash: hashPassword(password), createdAt: new Date().toISOString() });
-    }
-    save(data);
-    console.log(existing ? `Password reset for ${email} (account unlocked).` : `Created account ${email}.`);
+    const existing = await sql`SELECT email FROM auth_users WHERE email = ${email} LIMIT 1`;
+    await sql`
+      INSERT INTO auth_users (email, password_hash, created_at)
+      VALUES (${email}, ${hashPassword(password)}, NOW())
+      ON CONFLICT (email) DO UPDATE
+      SET password_hash = EXCLUDED.password_hash, failed_attempts = 0, locked_until = NULL
+    `;
+    console.log(existing.length ? `Password reset for ${email} (account unlocked).` : `Created account ${email}.`);
   } finally {
     rl.close();
   }

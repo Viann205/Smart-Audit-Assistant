@@ -25,6 +25,16 @@ $env:DATABASE_URL="<pooled Neon connection string>"
 npm run db:migrate
 ```
 
+This creates both the document table and the `auth_users` table. To import the
+existing local auditor accounts (including their current password hashes and
+lockout state) once, run `npm run db:migrate-auth-users` from the application
+directory. The importer does not print hashes and leaves any existing Neon
+account with the same email unchanged. Keep `storage/auth/users.json` out of Git.
+
+New accounts and password resets use Neon through `npm run create-user -- <email-or-username>`.
+Ensure `DATABASE_URL` is configured in the local `.env.local` file and in the
+Vercel project's environment variables, then redeploy the app.
+
 ## Vercel Blob setup
 
 1. Open the Vercel project.
