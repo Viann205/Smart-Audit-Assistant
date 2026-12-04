@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getDocument } from "@/lib/services/document-store";
+import { readOriginalDocument } from "@/lib/services/blob-store";
 
 type RouteContext = { params: Promise<{ id: string; page: string }> };
 
@@ -12,14 +13,15 @@ export async function GET(_request: NextRequest, ctx: RouteContext) {
   }
 
   if (page === "1" && !document.mimeType.includes("pdf")) {
-    const blobResponse = await fetch(document.originalBlobUrl);
-    if (!blobResponse.ok) {
+    let original: Awaited<ReturnType<typeof readOriginalDocument>>;
+    try {
+      original = await readOriginalDocument(document.originalBlobUrl);
+    } catch {
       return Response.json({ error: "Page image not found" }, { status: 404 });
     }
-    const bytes = await blobResponse.arrayBuffer();
-    return new Response(bytes, {
+    return new Response(new Uint8Array(original.bytes), {
       headers: {
-        "Content-Type": document.mimeType || "application/octet-stream",
+        "Content-Type": document.mimeType || original.contentType || "application/octet-stream",
         "Cache-Control": "private, max-age=86400",
       },
     });

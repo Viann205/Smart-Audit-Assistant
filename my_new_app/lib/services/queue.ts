@@ -14,6 +14,7 @@ import { runOcrBatch } from "./ocr/engine";
 import { getPdfPageCount, isPdfFile, rasterizePdf } from "./ocr/preprocess";
 import { readPdfTextLayer } from "./ocr/text-layer";
 import type { OcrFullResult } from "./ocr/types";
+import { readOriginalDocument } from "./blob-store";
 
 /**
  * In-process background document processing queue.
@@ -48,9 +49,7 @@ async function processDocument(id: string): Promise<void> {
   if (renderWorkerUrl) {
     try {
       if (!doc.originalBlobUrl) throw new Error("Original document is missing from Vercel Blob");
-      const blobResponse = await fetch(doc.originalBlobUrl);
-      if (!blobResponse.ok) throw new Error("Could not download original document from Vercel Blob");
-      const file = Buffer.from(await blobResponse.arrayBuffer());
+      const { bytes: file } = await readOriginalDocument(doc.originalBlobUrl);
       const appUrl = process.env.APP_PUBLIC_URL?.replace(/\/$/, "");
       if (!appUrl) throw new Error("APP_PUBLIC_URL is required when RENDER_WORKER_URL is configured");
 
@@ -85,12 +84,11 @@ async function processDocument(id: string): Promise<void> {
   let workDir: string | null = null;
   try {
     if (!doc.originalBlobUrl) throw new Error("Original document is missing from Vercel Blob");
-    const blobResponse = await fetch(doc.originalBlobUrl);
-    if (!blobResponse.ok) throw new Error("Could not download original document from Vercel Blob");
+    const { bytes } = await readOriginalDocument(doc.originalBlobUrl);
 
     workDir = await fs.mkdtemp(path.join(os.tmpdir(), `${id}-`));
     const src = path.join(workDir, doc.fileName);
-    await fs.writeFile(src, Buffer.from(await blobResponse.arrayBuffer()));
+    await fs.writeFile(src, bytes);
 
     await setOCRStatus(id, "processing", {
       progress: { page: 0, total: 0, stage: "rasterize" },
