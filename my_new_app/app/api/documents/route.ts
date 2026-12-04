@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import type { DocumentType } from "@/lib/types";
 import {
   createDocumentRecord,
+  deleteDocument,
   documentInScope,
   listDocuments,
   updateDocument,
@@ -59,6 +60,17 @@ export async function POST(request: NextRequest) {
     );
   }
   const documentType = documentTypeRaw as DocumentType;
+
+  const missingConfig = [
+    !process.env.DATABASE_URL ? "DATABASE_URL" : null,
+    !process.env.BLOB_READ_WRITE_TOKEN ? "BLOB_READ_WRITE_TOKEN" : null,
+  ].filter((key): key is string => key !== null);
+  if (missingConfig.length > 0) {
+    return Response.json(
+      { error: `Document uploads are not configured. Add ${missingConfig.join(" and ")} to the deployment environment, then redeploy.` },
+      { status: 503 }
+    );
+  }
 
   const poId = String(form.get("poId") ?? "").trim() || undefined;
   const supplier = String(form.get("supplier") ?? "").trim() || undefined;
@@ -156,29 +168,43 @@ async function ingestOne(
     };
   }
 
-  const record = await createDocumentRecord({
-    fileName,
-    mimeType: file.type || "application/octet-stream",
-    size: file.size,
-    documentType: meta.documentType,
-    poId: meta.poId,
-    supplier: meta.supplier,
-    title: meta.title,
-    department: meta.department,
-    auditId: meta.auditId,
-  });
+  let record: Awaited<ReturnType<typeof createDocumentRecord>> | undefined;
+  try {
+    record = await createDocumentRecord({
+      fileName,
+      mimeType: file.type || "application/octet-stream",
+      size: file.size,
+      documentType: meta.documentType,
+      poId: meta.poId,
+      supplier: meta.supplier,
+      title: meta.title,
+      department: meta.department,
+      auditId: meta.auditId,
+    });
 
-  const originalBlobUrl = await uploadOriginalDocument(
-    record.id,
-    fileName,
-    bytes,
-    file.type || "application/octet-stream"
-  );
-  const updatedRecord = await updateDocument(record.id, { originalBlobUrl });
+    const originalBlobUrl = await uploadOriginalDocument(
+      record.id,
+      fileName,
+      bytes,
+      file.type || "application/octet-stream"
+    );
+    const updatedRecord = await updateDocument(record.id, { originalBlobUrl });
 
-  enqueueDocument(updatedRecord.id);
-
-  return { ok: true, record: updatedRecord };
+    enqueueDocument(updatedRecord.id);
+    return { ok: true, record: updatedRecord };
+  } catch (error) {
+    console.error(`Document upload failed for ${fileName}:`, error);
+    if (record) {
+      await deleteDocument(record.id).catch((cleanupError) => {
+        console.error(`Could not clean up failed document record ${record?.id}:`, cleanupError);
+      });
+    }
+    return {
+      ok: false,
+      status: 500,
+      error: `${fileName}: upload could not be saved. Check DATABASE_URL and BLOB_READ_WRITE_TOKEN in the deployment settings, then review the server logs.`,
+    };
+  }
 }
 
 export async function GET(request: NextRequest) {
