@@ -167,19 +167,19 @@ export default function DocumentIntelligence({ document: doc, extraction: initia
             />
           </div>
           <div className="flex shrink-0 gap-2">
-            {(status === "queued" || status === "processing") && (
+            {(status === "queued" || status === "processing" || status === "failed") && (
               <Button variant="outline" onClick={handleReprocess} disabled={reprocessBusy}>
                 <EyeIcon className="h-3.5 w-3.5" />
-                {reprocessBusy ? "Requeuing…" : "Reprocess"}
+                {reprocessBusy ? "Requeuing…" : status === "failed" ? "Retry processing" : "Reprocess"}
               </Button>
             )}
+            <Button variant="outline" onClick={() => setPreviewOpen((v) => !v)}>
+              <EyeIcon className="h-3.5 w-3.5" />
+              {previewOpen ? "Hide preview" : "Preview original"}
+            </Button>
+            <a href={fileUrl} download={doc.fileName} className="inline-flex h-10 items-center rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Download original</a>
             {status === "completed" && (
               <>
-                <Button variant="outline" onClick={() => setPreviewOpen((v) => !v)}>
-                  <EyeIcon className="h-3.5 w-3.5" />
-                  {previewOpen ? "Hide preview" : "Preview"}
-                </Button>
-                <a href={fileUrl} download={doc.fileName} className="inline-flex h-10 items-center rounded-md border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Download</a>
                 <Button variant="danger" onClick={handleDelete}>
                   <XIcon className="h-3.5 w-3.5" />
                   Delete
@@ -193,6 +193,14 @@ export default function DocumentIntelligence({ document: doc, extraction: initia
         <div className="mt-4 overflow-hidden rounded border border-zinc-200 bg-zinc-50">
           <iframe src={fileUrl} title="Document preview" className="h-[480px] w-full bg-white" />
         </div>
+      )}
+
+      {status === "failed" && (
+        <Card className="mt-4 border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <p className="font-semibold">Document processing failed</p>
+          <p className="mt-1 break-words">{error || "No failure details were saved. Check the Vercel and Render runtime logs."}</p>
+          <p className="mt-2 text-xs text-red-700">The original file is still available above. Fix the worker/configuration issue, then choose Retry processing.</p>
+        </Card>
       )}
 
     {status === "completed" && extraction && (
