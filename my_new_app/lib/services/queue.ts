@@ -63,6 +63,7 @@ async function processDocument(id: string): Promise<void> {
       const appUrl = process.env.APP_PUBLIC_URL?.replace(/\/$/, "");
       if (!appUrl) throw new Error("APP_PUBLIC_URL is required when RENDER_WORKER_URL is configured");
 
+      console.info(`[document-queue] Dispatching ${id} to Render (${file.length} bytes)`);
       const response = await fetch(`${renderWorkerUrl}/process`, {
         method: "POST",
         headers: {
@@ -83,14 +84,17 @@ async function processDocument(id: string): Promise<void> {
         signal: AbortSignal.timeout(30_000),
       });
       if (!response.ok) throw new Error(`Render worker rejected job: ${response.status}`);
+      console.info(`[document-queue] Render accepted ${id} (HTTP ${response.status})`);
       return;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      console.error(`[document-queue] Render dispatch failed for ${id}:`, message);
       await setOCRStatus(id, "failed", { error: message, progress: null });
       return;
     }
   }
 
+  console.warn(`[document-queue] RENDER_WORKER_URL is unset; processing ${id} in the app runtime`);
   let workDir: string | null = null;
   try {
     if (!doc.originalBlobUrl) throw new Error("Original document is missing from Vercel Blob");

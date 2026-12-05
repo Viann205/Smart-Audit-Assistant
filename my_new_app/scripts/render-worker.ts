@@ -102,6 +102,8 @@ async function callback(payload: Record<string, unknown>) {
 }
 
 async function processRequest(payload: WorkerRequest) {
+  const startedAt = Date.now();
+  console.info(`[document-worker] Started ${payload.id} (${payload.fileName})`);
   const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "audit-worker-"));
   const source = path.join(workDir, payload.fileName);
   try {
@@ -135,13 +137,18 @@ async function processRequest(payload: WorkerRequest) {
       callbackUrl: payload.callbackUrl,
       extraction,
     });
+    console.info(`[document-worker] Completed ${payload.id} in ${Date.now() - startedAt}ms`);
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[document-worker] Failed ${payload.id}: ${message}`);
     await callback({
       id: payload.id,
       status: "failed",
       callbackUrl: payload.callbackUrl,
-      error: error instanceof Error ? error.message : String(error),
-    }).catch(() => undefined);
+      error: message,
+    }).catch((callbackError: unknown) => {
+      console.error(`[document-worker] Failure callback failed for ${payload.id}:`, callbackError);
+    });
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
   }
@@ -161,6 +168,7 @@ const server = http.createServer(async (req, res) => {
   if (secret) {
     const authorization = req.headers.authorization;
     if (authorization !== `Bearer ${secret}`) {
+      console.warn(`[worker-http] Rejected unauthorized ${req.method} ${req.url}`);
       sendJson(res, 401, { error: "Unauthorized" });
       return;
     }
@@ -184,6 +192,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 400, { error: "Missing worker payload fields" });
       return;
     }
+    console.info(`[worker-http] Accepted document job ${workerPayload.id}`);
     sendJson(res, 202, { accepted: true, id: workerPayload.id });
     void processRequest(workerPayload);
   } catch (error) {
