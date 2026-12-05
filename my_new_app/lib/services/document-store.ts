@@ -123,6 +123,10 @@ export async function updateDocument(id: string, patch: Partial<UploadedDocument
       document_type = ${updated.documentType}, po_id = ${updated.poId ?? null}, supplier = ${updated.supplier ?? null},
       title = ${updated.title ?? null}, department = ${updated.department ?? null}, audit_id = ${updated.auditId ?? null},
       ocr_status = ${updated.ocrStatus}, progress = ${JSON.stringify(updated.progress)},
+      processing_started_at = CASE
+        WHEN ${updated.ocrStatus} = 'processing' THEN COALESCE(processing_started_at, NOW())
+        ELSE NULL
+      END,
       review_status = ${updated.reviewStatus}, uploaded_at = ${updated.uploadedAt},
       processed_at = ${updated.processedAt ?? null}, page_count = ${updated.pageCount ?? null},
       avg_confidence = ${updated.avgConfidence ?? null}, error = ${updated.error ?? null},
@@ -143,6 +147,40 @@ export async function listDocuments(): Promise<UploadedDocument[]> {
   await ensureStorage();
   const rows = await getSql()`SELECT * FROM document_intelligence ORDER BY uploaded_at DESC`;
   return (rows as unknown as DocumentRow[]).map(toDocument);
+}
+
+/** Atomically claims queued work, or reclaims processing work with an expired lease. */
+export async function claimDocumentForProcessing(id: string): Promise<boolean> {
+  await ensureStorage();
+  const rows = await getSql()`
+    UPDATE document_intelligence
+    SET ocr_status = 'processing', progress = NULL, error = NULL, processing_started_at = NOW()
+    WHERE id = ${id}
+      AND (
+        ocr_status = 'queued'
+        OR (
+          ocr_status = 'processing'
+          AND (processing_started_at IS NULL OR processing_started_at < NOW() - INTERVAL '30 minutes')
+        )
+      )
+    RETURNING id
+  `;
+  return rows.length > 0;
+}
+
+/** Lists queued work and processing jobs whose lease expired. */
+export async function listPendingDocumentIds(): Promise<string[]> {
+  await ensureStorage();
+  const rows = await getSql()`
+    SELECT id
+    FROM document_intelligence
+    WHERE ocr_status = 'queued'
+      OR (
+        ocr_status = 'processing'
+        AND (processing_started_at IS NULL OR processing_started_at < NOW() - INTERVAL '30 minutes')
+      )
+  `;
+  return rows.map((row) => String(row.id));
 }
 
 export async function saveExtraction(id: string, result: ExtractionResult): Promise<void> {

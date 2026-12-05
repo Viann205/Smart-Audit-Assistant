@@ -47,6 +47,7 @@ export async function ensureDocumentSchema(): Promise<void> {
       department TEXT,
       audit_id TEXT,
       ocr_status TEXT NOT NULL DEFAULT 'queued',
+      processing_started_at TIMESTAMPTZ,
       progress JSONB,
       review_status TEXT NOT NULL DEFAULT 'unreviewed',
       uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -61,6 +62,8 @@ export async function ensureDocumentSchema(): Promise<void> {
       raw_text TEXT
     )
   `;
+  // Safe for databases created before processing leases were introduced.
+  await sql`ALTER TABLE document_intelligence ADD COLUMN IF NOT EXISTS processing_started_at TIMESTAMPTZ`;
   await sql`CREATE INDEX IF NOT EXISTS idx_document_intelligence_department ON document_intelligence(department)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_document_intelligence_audit ON document_intelligence(audit_id)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_document_intelligence_status ON document_intelligence(ocr_status)`;

@@ -2,8 +2,9 @@ import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
 import {
+  claimDocumentForProcessing,
   getDocument,
-  listDocuments,
+  listPendingDocumentIds,
   saveExtraction,
   setOCRStatus,
   updateDocument,
@@ -35,13 +36,22 @@ export function isProcessing(id: string): boolean {
 /** Starts processing a document if it is not already being processed. */
 export function enqueueDocument(id: string): void {
   if (active.has(id)) return;
-  const job = processDocument(id).finally(() => {
-    active.delete(id);
-  });
+  const job = processDocument(id)
+    .catch(async (err: unknown) => {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`Document queue failed for ${id}:`, message);
+      await setOCRStatus(id, "failed", { error: message, progress: null }).catch((statusError) => {
+        console.error(`Could not record queue failure for ${id}:`, statusError);
+      });
+    })
+    .finally(() => active.delete(id));
   active.set(id, job);
 }
 
 async function processDocument(id: string): Promise<void> {
+  // The database claim prevents concurrent server instances from dispatching
+  // the same document while its status is still being polled by the UI.
+  if (!(await claimDocumentForProcessing(id))) return;
   const doc = await getDocument(id);
   if (!doc) return;
 
@@ -176,13 +186,6 @@ export async function requeueDocument(id: string): Promise<void> {
 
 /** Re-queues any document that was left queued/processing across restarts. */
 export async function ensurePendingJobs(): Promise<void> {
-  const docs = await listDocuments();
-  for (const doc of docs) {
-    if (
-      (doc.ocrStatus === "queued" || doc.ocrStatus === "processing") &&
-      !active.has(doc.id)
-    ) {
-      enqueueDocument(doc.id);
-    }
-  }
+  const ids = await listPendingDocumentIds();
+  for (const id of ids) enqueueDocument(id);
 }
