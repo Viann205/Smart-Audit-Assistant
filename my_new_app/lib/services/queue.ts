@@ -62,8 +62,14 @@ async function processDocument(id: string): Promise<void> {
     try {
       if (!doc.originalBlobUrl) throw new Error("Original document is missing from Vercel Blob");
       const { bytes: file } = await readOriginalDocument(doc.originalBlobUrl);
-      const appUrl = process.env.APP_PUBLIC_URL?.replace(/\/$/, "");
-      if (!appUrl) throw new Error("APP_PUBLIC_URL is required when RENDER_WORKER_URL is configured");
+      const configuredAppUrl = process.env.APP_PUBLIC_URL?.trim().replace(/\/$/, "");
+      if (!configuredAppUrl) throw new Error("APP_PUBLIC_URL is required when RENDER_WORKER_URL is configured");
+      // Accept a bare hostname from deployment settings, but always give the
+      // worker an absolute callback URL that Node's fetch can parse.
+      const appUrl = /^https?:\/\//i.test(configuredAppUrl)
+        ? configuredAppUrl
+        : `https://${configuredAppUrl}`;
+      new URL(appUrl);
 
       console.info(`[document-queue] Dispatching ${id} to Render (${file.length} bytes)`);
       const response = await fetch(`${renderWorkerUrl}/process`, {
