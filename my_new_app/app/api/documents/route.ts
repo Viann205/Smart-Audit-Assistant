@@ -1,4 +1,4 @@
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import type { DocumentType } from "@/lib/types";
 import {
   createDocumentRecord,
@@ -190,7 +190,9 @@ async function ingestOne(
     );
     const updatedRecord = await updateDocument(record.id, { originalBlobUrl });
 
-    enqueueDocument(updatedRecord.id);
+    // Keep the serverless invocation alive until the Render dispatch has
+    // completed, even though the upload response is returned immediately.
+    after(() => enqueueDocument(updatedRecord.id));
     return { ok: true, record: updatedRecord };
   } catch (error) {
     console.error(`Document upload failed for ${fileName}:`, error);

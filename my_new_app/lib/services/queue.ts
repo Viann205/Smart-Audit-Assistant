@@ -34,8 +34,9 @@ export function isProcessing(id: string): boolean {
 }
 
 /** Starts processing a document if it is not already being processed. */
-export function enqueueDocument(id: string): void {
-  if (active.has(id)) return;
+export function enqueueDocument(id: string): Promise<void> {
+  const existing = active.get(id);
+  if (existing) return existing;
   const job = processDocument(id)
     .catch(async (err: unknown) => {
       const message = err instanceof Error ? err.message : String(err);
@@ -46,6 +47,7 @@ export function enqueueDocument(id: string): void {
     })
     .finally(() => active.delete(id));
   active.set(id, job);
+  return job;
 }
 
 async function processDocument(id: string): Promise<void> {
@@ -185,7 +187,7 @@ export async function requeueDocument(id: string): Promise<void> {
     error: undefined,
     processedAt: undefined,
   });
-  enqueueDocument(id);
+  await enqueueDocument(id);
 }
 
 /** Re-queues any document that was left queued/processing across restarts. */
