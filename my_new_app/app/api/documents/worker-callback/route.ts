@@ -7,11 +7,14 @@ import type { ExtractionResult } from "@/lib/types";
 
 export async function POST(request: Request) {
   const secret = process.env.RENDER_WORKER_SECRET;
-  if (secret) {
-    const authorization = request.headers.get("authorization");
-    if (authorization !== `Bearer ${secret}`) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!secret) {
+    console.error("[worker-callback] RENDER_WORKER_SECRET is not configured");
+    return Response.json({ error: "Worker callback authentication is not configured." }, { status: 503 });
+  }
+  const authorization = request.headers.get("authorization");
+  if (authorization !== `Bearer ${secret}`) {
+    console.warn("[worker-callback] Rejected callback with missing or mismatched secret");
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const body = await request.json().catch(() => null) as {
@@ -24,6 +27,8 @@ export async function POST(request: Request) {
   if (!body?.id || !body.status) {
     return Response.json({ error: "Invalid callback payload" }, { status: 400 });
   }
+
+  console.info(`[worker-callback] Received ${body.status} callback for ${body.id}`);
 
   if (body.status === "processing") {
     await setOCRStatus(body.id, "processing", {

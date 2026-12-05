@@ -3,7 +3,14 @@ import type { NextRequest } from "next/server";
 import { SESSION_COOKIE, verifyToken } from "@/lib/auth/token";
 
 /** Reachable without signing in. */
-const PUBLIC_PATHS = new Set(["/login", "/api/auth/login", "/api/auth/logout"]);
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/api/auth/login",
+  "/api/auth/logout",
+  // The worker has no browser session; this endpoint authenticates itself
+  // with RENDER_WORKER_SECRET in its route handler.
+  "/api/documents/worker-callback",
+]);
 
 /**
  * Server-side gate: every page and API request needs a valid session cookie.
